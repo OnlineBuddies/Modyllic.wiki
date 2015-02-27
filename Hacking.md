@@ -141,27 +141,27 @@ Implmentation steps:
 * Add add\_data method that adds rows to the data property.
 
 ```php
-    public $data;
+public $data;
 
-    /**
-     * Clears the data associated with this table.  Also initializes it,
-     * allowing data to be inserted into it.
-     */
-    function clear\_data() {
-        $this->data = array();
-    }
+/**
+ * Clears the data associated with this table.  Also initializes it,
+ * allowing data to be inserted into it.
+ */
+function clear_data() {
+    $this->data = array();
+}
 
-    /**
-     * Add a row of data to this table
-     * @throws Exception when data is not yet initialized.
-     */
-    function add\_data( $row ) {
-        if ( ! isset($this->data) ) {
-            throw new Exception("Cannot add data to ".$this->table().
-                ", not initialized for schema supplied data-- call TRUNCATE first.");
-        }
-        $this->data[] = $row;
+/**
+ * Add a row of data to this table
+ * @throws Exception when data is not yet initialized.
+ */
+function add_data( $row ) {
+    if ( ! isset($this->data) ) {
+        throw new Exception("Cannot add data to ".$this->table().
+            ", not initialized for schema supplied data-- call TRUNCATE first.");
     }
+    $this->data[] = $row;
+}
 ```
 
 **In SQL/Tokenizer.php:**
@@ -185,17 +185,17 @@ Implmentation steps:
   - Finally we call the clear\_data() method on our table.
 
 ```php
-    function cmd\_TRUNCATE() {
-        // TRUNCATE [TABLE] tbl\_name
-        if ( $this->peek\_next()->value() == 'TABLE' ) {
-            $this->get\_reserved();
-        }
-        $table\_name = $this->get\_ident();
-        if ( ! isset($this->schema->tables[$table\_name]) ) {
-            throw $this->error( "Can't TRUNCATE table $table\_name before it is CREATEd" );
-        }
-        $this->schema->tables[$table\_name]->clear\_data();
+function cmd_TRUNCATE() {
+    // TRUNCATE [TABLE] tbl_name
+    if ( $this->peek_next()->value() == 'TABLE' ) {
+        $this->get_reserved();
     }
+    $table_name = $this->get_ident();
+    if ( ! isset($this->schema->tables[$table_name]) ) {
+        throw $this->error( "Can't TRUNCATE table $table_name before it is CREATEd" );
+    }
+    $this->schema->tables[$table_name]->clear_data();
+}
 ```
 
 **http://dev.mysql.com/doc/refman/5.1/en/insert.html **
@@ -204,10 +204,10 @@ Implmentation steps:
   we're only inserting static data.  I've settled on this limited subset:
 
 ```php
-    INSERT INTO tbl\_name row\_data
-    row\_data:
-        (col\_name,...) VALUES (value,...)
-      | SET col\_name=value, ...
+INSERT INTO tbl_name row_data
+row_data:
+    (col_name,...) VALUES (value,...)
+  | SET col_name=value, ...
 ```
 
 **In SQL/Tokenizer.php:**
@@ -229,15 +229,15 @@ Implmentation steps:
       the type normalization methods expect tokens not raw values.
 
 ```php
-            $this->get\_symbol();
-            $columns = $this->get\_array();
-            $this->get\_reserved('VALUES');
-            $this->get\_symbol('(');
-            $values = $this->get\_token\_array();
-            if ( count($columns) != count($values) ) {
-                throw $this->error("INSERT INTO column count doesn't match value count" );
-            }
-            $row = array\_combine( $columns, $values );
+$this->get_symbol();
+$columns = $this->get_array();
+$this->get_reserved('VALUES');
+$this->get_symbol('(');
+$values = $this->get_token_array();
+if ( count($columns) != count($values) ) {
+    throw $this->error("INSERT INTO column count doesn't match value count" );
+}
+$row = array_combine( $columns, $values );
 ```
 
   * For the second form:
@@ -251,13 +251,13 @@ Implmentation steps:
     * And then we assign those to our $row array.
 
 ```php
-            while ( ! $this->peek\_next() instanceOf SQL\_Token\_EOC ) {
-                $this->get\_next("SET");
-                $col = $this->get\_ident();
-                $this->get\_symbol('=');
-                $value = $this->next();   
-                $row[$col] = $value;
-            }
+while ( ! $this->peek_next() instanceOf SQL_Token_EOC ) {
+    $this->get_next("SET");
+    $col = $this->get_ident();
+    $this->get_symbol('=');
+    $value = $this->next();
+    $row[$col] = $value;
+}
 ```
 
   * Now that we have our row of data, we need to normalize its values, and
@@ -266,48 +266,48 @@ Implmentation steps:
   * Now that we finally have a completed row, we add it to the table definition.
 
 ```php
-        // INSERT INTO tbl\_name row\_data
-        // row\_data:
-        //     (col\_name,...) VALUES (value,...)
-        //   | SET col\_name=value, ... 
-        $table\_name = $this->get\_ident();
-        if ( ! isset($this->schema->tables[$table\_name]) ) {
-            throw $this->error( "Can't INSERT INTO table $table\_name before it is CREATEd" );
-        }
-        $table = $this->schema->tables[$table\_name];
-        $row = array();
-        if ( $this->peek\_next()->value() == '(' ) {
-            $this->get\_symbol();
-            $columns = $this->get\_array();
-            $this->get\_reserved('VALUES');
-            $this->get\_symbol('(');
-            $values = $this->get\_token\_array();
-            if ( count($columns) != count($values) ) {
-                throw $this->error("INSERT INTO column count doesn't match value count" );
-            }
-            $row = array\_combine( $columns, $values );
-        }
-        else if ( $this->peek\_next()->value() == "SET" ) {
-            while ( ! $this->peek\_next() instanceOf SQL\_Token\_EOC ) {
-                $this->get\_next("SET");
-                $col = $this->get\_ident();
-                $this->get\_symbol('=');   
-                $value = $this->next();   
-                $row[$col] = $value;      
-            }
-        }
-        else {
-            throw $this->error( "Expected '(col\_names) VALUES (values)' or 'SET col\_name=value,...'" );
-        }
-        foreach ($row as $col\_name=>$value) {
-            if ( ! isset($table->columns[$col\_name]) ) {
-                throw $this->error( "INSERT INTO references $col\_name in $table\_name but $col\_name doesn't exist" );
-            }
-            $col = $table->columns[$col\_name];
-            $norm\_value = $col->type->normalize($value);
-            $row[$col\_name] = $norm\_value;
-        }
-        $table->add\_row( $row );
+// INSERT INTO tbl_name row_data
+// row_data:
+//     (col_name,...) VALUES (value,...)
+//   | SET col_name=value, ...
+$table_name = $this->get_ident();
+if ( ! isset($this->schema->tables[$table_name]) ) {
+    throw $this->error( "Can't INSERT INTO table $table_name before it is CREATEd" );
+}
+$table = $this->schema->tables[$table_name];
+$row = array();
+if ( $this->peek_next()->value() == '(' ) {
+    $this->get_symbol();
+    $columns = $this->get_array();
+    $this->get_reserved('VALUES');
+    $this->get_symbol('(');
+    $values = $this->get_token_array();
+    if ( count($columns) != count($values) ) {
+        throw $this->error("INSERT INTO column count doesn't match value count" );
+    }
+    $row = array_combine( $columns, $values );
+}
+else if ( $this->peek_next()->value() == "SET" ) {
+    while ( ! $this->peek_next() instanceOf SQL_Token_EOC ) {
+        $this->get_next("SET");
+        $col = $this->get_ident();
+        $this->get_symbol('=');
+        $value = $this->next();
+        $row[$col] = $value;
+    }
+}
+else {
+    throw $this->error( "Expected '(col_names) VALUES (values)' or 'SET col_name=value,...'" );
+}
+foreach ($row as $col_name=>$value) {
+    if ( ! isset($table->columns[$col_name]) ) {
+        throw $this->error( "INSERT INTO references $col_name in $table_name but $col_name doesn't exist" );
+    }
+    $col = $table->columns[$col_name];
+    $norm_value = $col->type->normalize($value);
+    $row[$col_name] = $norm_value;
+}
+$table->add_row( $row );
 ```
 
 **In SQL/Generator.php:**
@@ -323,16 +323,16 @@ Implmentation steps:
 * Special notice should be taken to quoting all of one's identifiers.
 
 ```php
-        if ( isset($table->data) ) {
-            foreach ($table->data as $row) {
-                $sql .= self::delimiter() . "\n";
-                $sql .= "INSERT INTO ".SQL::quote\_ident($table->name);
-                foreach ($row as $col=>$value) {
-                    $sql .= " SET ".SQL::quote\_ident($col)."=".$value;
-                }
-                $sql .= "\n";
-            }
+if ( isset($table->data) ) {
+    foreach ($table->data as $row) {
+        $sql .= self::delimiter() . "\n";
+        $sql .= "INSERT INTO ".SQL::quote_ident($table->name);
+        foreach ($row as $col=>$value) {
+            $sql .= " SET ".SQL::quote_ident($col)."=".$value;
         }
+        $sql .= "\n";
+    }
+}
 ```
 
 * We can go run sqldump now on a schema with these features in it and see
@@ -373,9 +373,9 @@ Implmentation steps:
   record if the one or the other doesn't declare static data:
 
 ```php
-            if ( isset($totable->data) != isset($fromtable->data) ) {
-                $tablediff->update\_option( "data", isset($totable->data) );
-            }
+if ( isset($totable->data) != isset($fromtable->data) ) {
+    $tablediff->update_option( "data", isset($totable->data) );
+}
 ```
 
 **In SQL/Generate.php:**
@@ -384,11 +384,11 @@ Implmentation steps:
   and just insert a check for it:
 
 ```php
-        if ( isset($table->data) ) {
-            // Ugly lil bit here, 'cause $table could be SQL\_Table or SQL\_Table\_Options
-            $value = is\_array($table->data) ? TRUE : $table->data;
-            $meta['static'] = $value;
-        }
+if ( isset($table->data) ) {
+    // Ugly lil bit here, 'cause $table could be SQL_Table or SQL_Table_Options
+    $value = is_array($table->data) ? TRUE : $table->data;
+    $meta['static'] = $value;
+}
 ```
 
   The existing code will insert the metadata into a comment if any was set.
@@ -400,11 +400,11 @@ Implmentation steps:
   from COMMENTs and add:
 
 ```php
-                if ( isset($meta['static']) ) {
-                    if ( $meta['static'] ) {
-                        $this->table->clear\_data();
-                    }
-                }
+if ( isset($meta['static']) ) {
+    if ( $meta['static'] ) {
+        $this->table->clear_data();
+    }
+}
 ```
 
 **In SQL/Schema/FromDB.php:**
@@ -412,13 +412,13 @@ Implmentation steps:
 * Now we have to go load the data if the table is indeed static when loading from the database.
 
 ```php
-        // Look for data to load...
-        foreach ($schema->tables as $name=>$table) {
-            if ( isset($table->data) ) {
-                $data\_sth = $this->query("SELECT * FROM ".SQL::quote\_ident($name));
-                while ( $data\_row = $data\_sth->fetch(PDO::FETCH\_ASSOC) ) {
-                    $table->add\_row( $data\_row );
-                }
-            }
+// Look for data to load...
+foreach ($schema->tables as $name=>$table) {
+    if ( isset($table->data) ) {
+        $data_sth = $this->query("SELECT * FROM ".SQL::quote_ident($name));
+        while ( $data_row = $data_sth->fetch(PDO::FETCH_ASSOC) ) {
+            $table->add_row( $data_row );
         }
+    }
+}
 ```
