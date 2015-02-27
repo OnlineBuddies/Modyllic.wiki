@@ -2,21 +2,21 @@ So you want to modify the SQL parser itself?  This aims to be a guide to
 it's major components.  First, here's an overview of the classes involved
 and how they relate to each other:
 
-  * SQL -- Loads the full suite of SQL parser classes.  Provides four
-           utility static methods:
-  * *          quote\_ident -- Quotes MySQL identifiers, if needed.
-  * *          quote\_str -- Quotes MySQL strings.
-  * *          is\_reserved -- Identifies MySQL reserved words
-  * *          valid\_ident -- Identifies valid MySQL unquoted identifiers.
-  * SQL\_Commandline -- Provides utility methods for commandline scripts
-  * SQL\_Diff -- Calculates differences between schema (and produces SQL\_Changeset objects)
-  * SQL\_Generator -- Generates SQL from a schema or a changeset
-  * SQL\_Parser -- Parses a token stream into a schema
-  * SQL\_Schema -- Represents a complete database schema
-  * SQL\_Schema\_Loader -- Loader methods for file and database
-  * SQL\_Schema\_FromDB -- The actual implementation of the database loader
-  * SQL\_Tokenizer -- Turns an SQL file into a stream of Token objects
-  * SQL\_Types -- Represents all of the various column data types
+* SQL -- Loads the full suite of SQL parser classes.  Provides four
+         utility static methods:
+  *          quote\_ident -- Quotes MySQL identifiers, if needed.
+  *          quote\_str -- Quotes MySQL strings.
+  *          is\_reserved -- Identifies MySQL reserved words
+  *          valid\_ident -- Identifies valid MySQL unquoted identifiers.
+* SQL\_Commandline -- Provides utility methods for commandline scripts
+* SQL\_Diff -- Calculates differences between schema (and produces SQL\_Changeset objects)
+* SQL\_Generator -- Generates SQL from a schema or a changeset
+* SQL\_Parser -- Parses a token stream into a schema
+* SQL\_Schema -- Represents a complete database schema
+* SQL\_Schema\_Loader -- Loader methods for file and database
+* SQL\_Schema\_FromDB -- The actual implementation of the database loader
+* SQL\_Tokenizer -- Turns an SQL file into a stream of Token objects
+* SQL\_Types -- Represents all of the various column data types
 
 So you want to...
 
@@ -30,16 +30,16 @@ Next up is SQL\_Types, where (most) everything about types lives.  At the top
 is the mapping between reserved words and type classes.  The type interface
 is fairly simple.  It's expected to be able to do a few things:
 
-  * toSql -- Generate the canonical SQL representation of this type.
-             This can optionally take a type we're changing from as an
-             argument-- mostly useful for including changes of column
-             charset or collation when the overall defaults changed. 
-  * equalTo -- Compares two types to see if they're semanticaly identical.
-  * cloneFrom -- Updates the current object from another one, mostly used to
-                 mutate from one type to another.
-  * normalize -- Takes a value of this type and normalizes it... for
-                 instance, if you give a value of 0 for a date, it becomes
-                 "0000-00-00 00:00:00".
+* toSql -- Generate the canonical SQL representation of this type.
+           This can optionally take a type we're changing from as an
+           argument-- mostly useful for including changes of column
+           charset or collation when the overall defaults changed.
+* equalTo -- Compares two types to see if they're semanticaly identical.
+* cloneFrom -- Updates the current object from another one, mostly used to
+               mutate from one type to another.
+* normalize -- Takes a value of this type and normalizes it... for
+               instance, if you give a value of 0 for a date, it becomes
+               "0000-00-00 00:00:00".
 
 Once you've added your new type, you should take a look at SQL\_Parser's
 get\_type method.  You may need to up date it to support your new type.  For
