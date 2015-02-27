@@ -117,7 +117,7 @@ object) to SQL\_Parser and have it update your schema.
 
 -----------------------------------------------------------------------------
 
-Example new feature:
+## Example new feature:
 
 ****** TODO: Some of the examples need minor fixes.  The latter parts could
 use elaboration. ******
