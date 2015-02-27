@@ -140,6 +140,7 @@ Implmentation steps:
 * Add clear\_data method that initializes the data property to an empty array.
 * Add add\_data method that adds rows to the data property.
 
+```php
     public $data;
 
     /**
@@ -161,6 +162,7 @@ Implmentation steps:
         }
         $this->data[] = $row;
     }
+```
 
 **In SQL/Tokenizer.php:**
 
@@ -182,6 +184,7 @@ Implmentation steps:
     throw an error.
   - Finally we call the clear\_data() method on our table.
 
+```php
     function cmd\_TRUNCATE() {
         // TRUNCATE [TABLE] tbl\_name
         if ( $this->peek\_next()->value() == 'TABLE' ) {
@@ -193,16 +196,19 @@ Implmentation steps:
         }
         $this->schema->tables[$table\_name]->clear\_data();
     }
+```
 
 **http://dev.mysql.com/doc/refman/5.1/en/insert.html **
 
 * Review the INSERT syntax.  We don't want to actually support all of it, as
   we're only inserting static data.  I've settled on this limited subset:
 
+```php
     INSERT INTO tbl\_name row\_data
     row\_data:
         (col\_name,...) VALUES (value,...)
       | SET col\_name=value, ...
+```
 
 **In SQL/Tokenizer.php:**
 
@@ -222,6 +228,7 @@ Implmentation steps:
     * We use get\_token\_array() because values will need to be normalized and
       the type normalization methods expect tokens not raw values.
 
+```php
             $this->get\_symbol();
             $columns = $this->get\_array();
             $this->get\_reserved('VALUES');
@@ -231,6 +238,7 @@ Implmentation steps:
                 throw $this->error("INSERT INTO column count doesn't match value count" );
             }
             $row = array\_combine( $columns, $values );
+```
 
   * For the second form:
     * We want to process as long as we haven't hit the end of the command,
@@ -242,6 +250,7 @@ Implmentation steps:
     * And finally we use next() to get the value, as it's of an unknown type.
     * And then we assign those to our $row array.
 
+```php
             while ( ! $this->peek\_next() instanceOf SQL\_Token\_EOC ) {
                 $this->get\_next("SET");
                 $col = $this->get\_ident();
@@ -249,12 +258,14 @@ Implmentation steps:
                 $value = $this->next();   
                 $row[$col] = $value;
             }
+```
 
   * Now that we have our row of data, we need to normalize its values, and
     incidentally, validate that all of the columns exist.
     * To normalize, we call the column's type's normalize method.
   * Now that we finally have a completed row, we add it to the table definition.
 
+```php
         // INSERT INTO tbl\_name row\_data
         // row\_data:
         //     (col\_name,...) VALUES (value,...)
@@ -297,6 +308,7 @@ Implmentation steps:
             $row[$col\_name] = $norm\_value;
         }
         $table->add\_row( $row );
+```
 
 **In SQL/Generator.php:**
 
@@ -310,6 +322,7 @@ Implmentation steps:
   the MySQL SET insert form because I find it more readable.
 * Special notice should be taken to quoting all of one's identifiers.
 
+```php
         if ( isset($table->data) ) {
             foreach ($table->data as $row) {
                 $sql .= self::delimiter() . "\n";
@@ -320,6 +333,7 @@ Implmentation steps:
                 $sql .= "\n";
             }
         }
+```
 
 * We can go run sqldump now on a schema with these features in it and see
   our lovely insert statements echoed there!
@@ -358,20 +372,24 @@ Implmentation steps:
   on the table itself, we'll add it to SQL\_Table\_Options.  And then we just
   record if the one or the other doesn't declare static data:
 
+```php
             if ( isset($totable->data) != isset($fromtable->data) ) {
                 $tablediff->update\_option( "data", isset($totable->data) );
             }
+```
 
 **In SQL/Generate.php:**
 
 * Now, metadata is added as part of options, so we go down to table\_options
   and just insert a check for it:
 
+```php
         if ( isset($table->data) ) {
             // Ugly lil bit here, 'cause $table could be SQL\_Table or SQL\_Table\_Options
             $value = is\_array($table->data) ? TRUE : $table->data;
             $meta['static'] = $value;
         }
+```
 
   The existing code will insert the metadata into a comment if any was set.
 
@@ -381,16 +399,19 @@ Implmentation steps:
   to cmd\_CREATE\_TABLE and go down to the section where it lodas metadata
   from COMMENTs and add:
 
+```php
                 if ( isset($meta['static']) ) {
                     if ( $meta['static'] ) {
                         $this->table->clear\_data();
                     }
                 }
+```
 
 **In SQL/Schema/FromDB.php:**
 
 * Now we have to go load the data if the table is indeed static when loading from the database.
 
+```php
         // Look for data to load...
         foreach ($schema->tables as $name=>$table) {
             if ( isset($table->data) ) {
@@ -400,3 +421,4 @@ Implmentation steps:
                 }
             }
         }
+```
